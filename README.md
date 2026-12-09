@@ -1,38 +1,46 @@
-# evalaudit — можно ли верить оценке агента (V0, 09.12.2026)
+# evalaudit: can you trust an agent evaluation?
 
-Читает результаты прогона оценки (одна строка = задача × конфигурация × повтор) и выдаёт вердикт OK / CAUTION / DO_NOT_TRUST по заранее записанным правилам (в каждом отчёте). Только стандартная библиотека Python.
+Reads the results of an evaluation run (one row = task × configuration × repeat) and returns **OK / CAUTION / DO_NOT_TRUST** under fixed, printed rules. Pure Python standard library. Russian version: [README_ru.md](README_ru.md).
 
+**Honest leaderboard:** `docs/index.html` (SWE-bench Verified and Lite re-scored with intervals). Live page, once Pages is on: https://bnqabnqa.github.io/evalaudit/
+
+## Use
 ```
-python -m evalaudit run.jsonl --max-tokens 6000 --map task=instance_id config=model passed=resolved ct=completion_tokens
+python -m evalaudit run.jsonl --max-tokens 6000 \
+  --map task=instance_id config=model passed=resolved ct=completion_tokens
+python -m pytest tests          # 9 tests on synthetic runs with known defects
 ```
-Поля: task, config, passed; по желанию rep, completion_tokens, max_tokens, cost. Тесты: `python -m pytest tests` (8 штук, на синтетике с известными дефектами).
+Required fields: `task`, `config`, `passed`. Optional: `rep`, `completion_tokens`, `max_tokens`, `cost`. JSONL or CSV.
 
-## Что проверяет
-1. Усечение: строка с completion_tokens ≥ лимит = «не измерено»; показывает долю прохода среди не усечённых.
-2. Шум: интервал 95%, парный тест знаков между соседними местами, интервал места и P(1-е место) (бутстрэп по задачам, 2000 повторов, случайный разбор ничьих).
-3. Минимальная различимая разница (80% мощности) по несовпадениям топа.
-4. Потолок и пол банка: доля задач, где решают все / не решает никто / информативных.
-5. Задачи, которые не решил никто: кандидаты на проверку эталона.
-6. Цена за решённую задачу.
+## Checks
+1. **Truncation**: a row with completion_tokens ≥ the token limit is "not measured", not "failed"; the report also shows pass rate among rows that were not cut.
+2. **Noise**: 95% interval, paired sign test between adjacent places, place interval and P(#1) by task bootstrap (2000 resamples, random tie-breaking).
+3. **Minimum detectable paired difference** (80% power) from the discordance of the top places.
+4. **Ceiling/floor**: share of tasks solved by all, by none, and informative ones.
+5. **Solved by nobody**: candidates for a broken task or test.
+6. **Negative discrimination**: tasks where stronger configurations do worse than weaker ones (needs ≥4 configs; noisy with few).
+7. **Cost per solved task.**
+8. Optional, `oraclecheck.py`: an LLM judge asks whether the hidden test demands behaviour the task text does not determine.
 
-## Результаты (reports/)
-| Набор | Вердикт | Главное |
+## Results (`reports/`)
+| Run | Verdict | Main finding |
 |---|---|---|
-| Наша арена, финальный тест (8 моделей, лимит 6000) | DO_NOT_TRUST | у hy4-flash 97% строк усечены, DeepSeek 81%, MiniMax 79%, Gemini 73%, Kimi 65%; ранг 3–8 — частично артефакт лимита; различимы 3 из 7 соседних пар |
-| Наша арена, до-финал (8 моделей, 6000) | DO_NOT_TRUST | то же: 95% усечено у hy4; 7 задач не решил никто |
-| SWE-bench Lite, 36 задач × 4 модели (лимит 16000) | CAUTION | Qwen усечён в 19% строк; 0 из 3 соседних пар различимы; информативны 39% задач |
-| SWE-bench Lite, публичный рейтинг, 83 заявки | CAUTION | различима 1 соседняя пара из 82; лидер на 1-м месте в 47% повторов, интервал места 1–4; 35 задач не решил никто |
-| SWE-bench Verified, публичный, 127 заявок | CAUTION | различимы 4 из 126 соседних пар; три лидера делят 1-е место (34%/34%/26%), интервал места у лидера 1–5 |
+| Our arena, 8 models, 6000-token cap | DO_NOT_TRUST | 65–97% of answers cut for five models; 3 of 7 adjacent places separable |
+| Our arena, pre-final | DO_NOT_TRUST | 95% cut for one model; 7 tasks solved by none |
+| SWE-bench Lite subset, 4 models, 16000-token cap | CAUTION | Qwen cut in 19% of rows; 0 of 3 adjacent places separable |
+| SWE-bench Lite, public, 83 submissions | CAUTION | 1 of 82 adjacent places separable; leader is #1 in 47% of resamples (place 1–4) |
+| SWE-bench Verified, public, 127 submissions | CAUTION | 4 of 126 adjacent places separable; the top three are #1 in 34%, 34%, 26% |
 
-## Ограничения (важно)
-- Публичные рейтинги проверены только статистикой (нет токенов и журналов в репозитории SWE-bench/experiments), проверки 1 и 6 к ним не применимы.
-- Заявки в рейтингах различаются агентом, моделью и числом попыток; различимость считается по одному прогону на задачу, вариацию прогона не включаем.
-- Парные тесты без поправки на множественные сравнения; интервалы по задачам (предполагается, что задачи независимы).
-- Проверка «потолок/пол» на публичных рейтингах с десятками слабых заявок завышает долю «пола»; осмысленна для сопоставимого набора конфигураций.
-- Правила вердикта — наш выбор (порог усечения 5%/20%, 50% различимых пар, 20% информативных задач), не стандарт.
-- Спрос не проверен; это инструмент, не доказанный продукт.
-- Первоначальные цифры из чата (лидер Lite на 1-м месте в 51%, интервал 1–3) считались без случайного разбора ничьих и слегка отличаются; верны цифры из отчётов выше.
+Oracle check (`reports/oraclecheck_q2.md`): on 36 scored SWE-bench Lite tasks, all 9 tasks where a patch passed the existing tests but failed the task's tests were judged "underspecified", versus 6 of 27 other tasks; patches pass 47% on "underspecified" tasks and 85% on "determined" ones. A re-run of the judge agreed on 38 of 40 verdicts.
 
-## Дополнения (09.12.2026, позже)
-- Проверка 7 в ядре: задачи, где сильные конфигурации решают хуже слабых (отрицательная корреляция «задача—остальной результат», r<−0,1; нужно ≥4 конфигураций). На Q2 флагует 6 задач, среди них django-11815 и 12747 из наших «тонких» патчей; на 4 конфигурациях шумно. Публичный Verified: 2 задачи (astropy-7606, sympy-18763), Lite: 0.
-- `oraclecheck.py` (необязательный модуль, LLM): определено ли поведение теста текстом задачи. Результаты: reports/oraclecheck_q2.md. Все 9 задач с «тонкими» провалами отмечены как «недоопределены»; на «определённых» задачах таких патчей нет. Метки судьи совпали с моим ручным разбором на 3 задачах; валидации на размеченном наборе нет.
+## Limits
+- Public rankings give one result per task per submission; run-to-run variance is not included, so real uncertainty is larger. Submissions differ in agent, model and attempts.
+- Paired tests are not corrected for multiple comparisons; tasks are treated as independent.
+- No token logs exist for the public rankings, so the truncation and cost checks ran only on our own data.
+- Ceiling/floor on a public list with dozens of weak submissions overstates the floor; use it on comparable configurations.
+- Verdict thresholds (5% / 20% cut rows, 50% separable pairs, 20% informative tasks) are our choice, not a standard.
+- Oracle check: one judge model that sees the tests (an engineer would not), no labelled test set, 3 hand-read tasks agree with it; the overall flag rate (18 of 40) is probably too high. Treat as triage.
+- `make_data.py` rebuilds the datasets from the author's local runs; the files in `data/` are the result. `data/oraclecheck_q2_input.jsonl` is text from SWE-bench Lite (MIT).
+
+## License
+MIT

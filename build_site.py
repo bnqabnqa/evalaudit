@@ -19,4 +19,4 @@ for f, t in (("arena_final_test", "8 models, 33 tasks, 6000-token cap"), ("arena
     a = aud(f"data/{f}.jsonl"); worst = max(((c, d["cut_rate"]) for c, d in a["configs"].items() if d["cut_rate"] is not None), key=lambda x: x[1])
     H.append(f'<li>{t}: <b>{a["verdict"]}</b>; largest share of answers cut by the token limit {worst[1]:.0%} ({html.escape(worst[0])}); {sum(x["separable"] for x in a["adjacent"])} of {len(a["adjacent"])} adjacent places separable.</li>')
 H.append("</ul><h2>Limits</h2><ul><li>Public lists give one result per task per submission; run-to-run variance is not included, so the real uncertainty is larger.</li><li>Submissions differ in agent, model and number of attempts.</li><li>Paired tests are not corrected for multiple comparisons; tasks are treated as independent.</li><li>No token logs are public for these rankings, so truncation and cost checks were run only on our own data.</li><li>Verdict thresholds are our choice, printed in every report.</li></ul>")
-open("site/index.html", "w").write("\n".join(H)); print("ok")
+open("docs/index.html", "w").write("\n".join(H)); print("ok")
