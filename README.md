@@ -2,7 +2,7 @@
 
 Reads the results of an evaluation run (one row = task × configuration × repeat) and returns **OK / CAUTION / DO_NOT_TRUST** under fixed, printed rules. Pure Python standard library. Russian version: [README_ru.md](README_ru.md).
 
-**Status (v0.2):** the statistical and "unmeasured row" checks are tested and reproducible on our data and on public SWE-bench lists. The LLM oracle check (`oraclecheck.py`) is **experimental**: it failed its pre-registered validation (see below). No external user has run the tool yet.
+**Status (v0.2):** the statistical and "unmeasured row" checks are tested and reproducible on our data and on public SWE-bench lists. The LLM oracle check (`oraclecheck.py`) is **experimental**: it failed its pre-registered validation (see below). No external user has run the tool yet. On other people's logs (Epoch AI, 64 Inspect logs) token-limit truncation was small (≤4.2% per model); the tool's findings there are saturation, non-separable places, coverage gaps and flagged tasks (`validation/EXTERNAL_RESULT.md`).
 
 **Honest leaderboard:** `docs/index.html` (SWE-bench Verified and Lite re-scored with intervals). Live page: https://bnqabnqa.github.io/evalaudit/
 
@@ -59,6 +59,9 @@ Tests: `pip install pytest && python -m pytest tests` (16 tests; one needs `insp
 | SWE-bench Lite subset, 4 models, 16000-token cap | CAUTION | Qwen cut in 19% of rows; 0 of 3 adjacent places separable |
 | SWE-bench Lite, public, 83 submissions | CAUTION | 1 of 82 adjacent places separable; leader is #1 in 47% of resamples (place 1–4) |
 | SWE-bench Verified, public, 127 submissions | CAUTION | 4 of 126 adjacent places separable; the top three are #1 in 34%, 34%, 26% |
+
+## Test on other people's logs
+Pre-registered (`validation/EXTERNAL_PREREG.md`): do public logs contain material unmeasured rows? We read 64 Inspect `.eval` logs from the Epoch AI Benchmarking Hub (only 4% of its links are downloadable). Result: **mixed, leaning no**: no model had ≥5% rows cut by the token limit (max 4.2% on OTIS Mock AIME, 0% on GPQA diamond and the 7 readable SWE-bench Verified logs). So truncation is a real risk for low-limit setups (our own: 65–97%), not a shown problem of public evaluations. What the tool did find in those logs: places that cannot be separated (OTIS 0/9 adjacent pairs, GPQA 3/9), saturated banks (OTIS 36 of 40 tasks), runs on different task sets, and tasks flagged for review. Details and limits: `validation/EXTERNAL_RESULT.md`.
 
 ## Validation of the experimental oracle check
 Judge (gpt-6.1-terra) vs OpenAI's human annotations of 200 SWE-bench tasks (pre-registered in `validation/PREREG.md`, results in `validation/RESULT.md`): sensitivity 0.80, specificity 0.65, kappa 0.45. It fails the pre-registered bar (specificity ≥ 0.70): it over-flags (35 of 100 tasks humans found clean). Use it to pick tasks for a person to read, not to declare a task broken.

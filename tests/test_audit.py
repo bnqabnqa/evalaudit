@@ -55,3 +55,10 @@ def test_negative_discrimination_flags_inverted_task():
     for r in rows:
         if r["task"] == "t3": r["passed"] = rank[r["config"]] <= 2   # only weak configs pass: inverted
     a = core.audit(rows); assert "t3" in {t for t, _ in a["negative_discrimination"]}
+
+def test_coverage_reports_dropped_tasks_and_common_basis():
+    rows = synth(n_tasks=30, p={"A": .8, "B": .5})
+    rows = [r for r in rows if not (r["config"] == "B" and r["task"] in ("t0", "t1", "t2"))]
+    a = core.audit(rows)
+    assert a["coverage"]["n_common"] == 27 and a["coverage"]["dropped_from_comparison"] == 3
+    assert a["configs"]["B"]["rows"] == 27

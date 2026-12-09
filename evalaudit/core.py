@@ -50,10 +50,15 @@ def audit(rows, max_tokens=None, boot=2000, seed=0):
     out = {"n_rows": len(rows), "findings": [], "configs": {}}
     cfgs = sorted({r["config"] for r in rows}); tasks = sorted({r["task"] for r in rows})
     out["n_configs"] = len(cfgs); out["n_tasks"] = len(tasks)
-    # 1. truncation
+    # 0. coverage: configs evaluated on different task sets are compared on the common tasks only
+    task_sets = {c: {r["task"] for r in rows if r["config"] == c} for c in cfgs}
+    common_set = set.intersection(*task_sets.values()) if cfgs else set()
+    out["coverage"] = {"n_common": len(common_set), "per_config_tasks": {c: len(v) for c, v in task_sets.items()},
+                       "dropped_from_comparison": len(tasks) - len(common_set)}
+    # 1. truncation / unmeasured (on the common tasks, so every number in the table has the same basis)
     trunc = {}
     for c in cfgs:
-        rs = [r for r in rows if r["config"] == c]
+        rs = [r for r in rows if r["config"] == c and r["task"] in common_set]
         def is_cut(r):
             if r.get("unmeasured") is not None and r["unmeasured"]: return True
             lim = r["max_tokens"] or max_tokens
@@ -163,6 +168,8 @@ def report_md(a, title="Eval audit"):
         am = f"{100*d['pass_among_not_cut']:.1f}%" if d.get("pass_among_not_cut") is not None else "n/a"
         cs = f"${d['cost_per_solved']:.3f}" if d.get("cost_per_solved") else "n/a"
         L.append(f"| {i+1} | {c} | {sc} | {cis} | {ris} | {p1} | {cut} | {am} | {cs} |")
+    cv = a.get("coverage")
+    if cv and cv["dropped_from_comparison"]: L.append(f"Coverage: configs ran different task sets; compared on the {cv['n_common']} common tasks ({cv['dropped_from_comparison']} tasks dropped; per-config counts: " + ", ".join(f"{k}={v}" for k, v in list(cv["per_config_tasks"].items())[:6]) + ("..." if len(cv["per_config_tasks"]) > 6 else "") + ")")
     L += ["", f"Adjacent ranks separable (p<0.05, paired sign test): {sum(x['separable'] for x in a['adjacent'])}/{len(a['adjacent'])}"]
     if a.get("mde_pp") is not None: L.append(f"Minimum detectable paired difference (80% power): ~{a['mde_pp']:.1f} pp")
     if a.get("ceiling"): L.append(f"Tasks: {a['ceiling']['saturated']} saturated, {a['ceiling']['floor']} floor, {a['ceiling']['informative']} informative ({a['ceiling']['informative_share']:.0%})")

@@ -1,0 +1,14 @@
+{"task": "ONO3", "config": "claude-opus-4-7_xhigh", "passed": false, "rep": 1, "completion_tokens": 6824, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "PTA1", "config": "claude-opus-4-7_xhigh", "passed": false, "rep": 1, "completion_tokens": 95808, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "ONO3", "config": "claude-sonnet-4-6_16K", "passed": false, "rep": 1, "completion_tokens": 4329, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "PTA1", "config": "claude-sonnet-4-6_16K", "passed": false, "rep": 1, "completion_tokens": 463, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "ONO3", "config": "gemini-3.1-pro-preview", "passed": false, "rep": 1, "completion_tokens": 27, "max_tokens": null, "unmeasured": false, "stop": "stop"}
+{"task": "PTA1", "config": "gemini-3.1-pro-preview", "passed": false, "rep": 1, "completion_tokens": 48, "max_tokens": null, "unmeasured": false, "stop": "stop"}
+{"task": "ONO3", "config": "glm-5", "passed": false, "rep": 1, "completion_tokens": 1103, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "PTA1", "config": "glm-5", "passed": false, "rep": 1, "completion_tokens": 897, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "ONO3", "config": "Qwen/Qwen3-235B-A22B-Thinking-2507", "passed": false, "rep": 1, "completion_tokens": 22266, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "PTA1", "config": "Qwen/Qwen3-235B-A22B-Thinking-2507", "passed": false, "rep": 1, "completion_tokens": 17770, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "ONO3", "config": "moonshotai/Kimi-K2-Thinking", "passed": false, "rep": 1, "completion_tokens": 17841, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "PTA1", "config": "moonshotai/Kimi-K2-Thinking", "passed": false, "rep": 1, "completion_tokens": 114, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "ONO3", "config": "zai-org/GLM-4.6", "passed": false, "rep": 1, "completion_tokens": 964, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
+{"task": "PTA1", "config": "zai-org/GLM-4.6", "passed": false, "rep": 1, "completion_tokens": 178, "max_tokens": null, "unmeasured": false, "stop": "tool_calls"}
