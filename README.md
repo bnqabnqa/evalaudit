@@ -39,7 +39,7 @@ Fixtures: `tests/fixtures/inspect` are real logs; the swebench/openai/lm-eval fi
 ```
 The report is written to the job summary. Self-tested on GitHub (workflow `action-selftest`): passes when the verdict is below `fail-on` and fails when it is not. Unit tests run on Python 3.10 and 3.12 (and were run locally on 3.9).
 
-Tests: `pip install pytest && python -m pytest tests` (16 tests; one needs `inspect-ai`).
+Tests: `pip install pytest && python -m pytest tests` (17 tests; one needs `inspect-ai`, without it 16 pass and 1 is skipped).
 
 ## Checks
 1. **Unmeasured rows**: a row cut by the token limit (completion_tokens ≥ limit, or Inspect `max_tokens`/`model_length`), a sample error, or an infrastructure failure is "not measured", not "failed"; the report also shows pass rate among measured rows.

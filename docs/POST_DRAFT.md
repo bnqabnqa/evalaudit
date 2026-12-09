@@ -10,4 +10,4 @@ Two more things we found in our own runs:
 
 What this is not: a claim that the rankings are wrong, only that they cannot support the order they show. Limits: one result per task per submission, submissions differ in agent and model, no multiple-comparison correction, one judge model, 36 tasks for the judge check.
 
-Code and data: https://github.com/bnqabnqa/evalaudit (stdlib Python, 16 tests). Interactive table: https://bnqabnqa.github.io/evalaudit/
+Code and data: https://github.com/bnqabnqa/evalaudit (stdlib Python, 17 tests). Interactive table: https://bnqabnqa.github.io/evalaudit/
