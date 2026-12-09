@@ -1,0 +1,17 @@
+name: action-selftest
+on: [push]
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: should pass (verdict CAUTION, fail-on DO_NOT_TRUST)
+        uses: ./
+        with: { paths: "tests/fixtures/swebench/strong/results.json tests/fixtures/swebench/weak/results.json", fail-on: DO_NOT_TRUST }
+      - name: should fail (verdict CAUTION, fail-on CAUTION)
+        id: expect_fail
+        continue-on-error: true
+        uses: ./
+        with: { paths: "tests/fixtures/swebench/strong/results.json tests/fixtures/swebench/weak/results.json", fail-on: CAUTION }
+      - name: assert the previous step failed
+        run: test "${{ steps.expect_fail.outcome }}" = "failure"
