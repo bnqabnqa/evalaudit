@@ -58,7 +58,7 @@ Tests: `pip install pytest && python -m pytest tests` (16 tests; one needs `insp
 | SWE-bench Lite, public, 83 submissions | CAUTION | 1 of 82 adjacent places separable; leader is #1 in 47% of resamples (place 1–4) |
 | SWE-bench Verified, public, 127 submissions | CAUTION | 4 of 126 adjacent places separable; the top three are #1 in 34%, 34%, 26% |
 
-Oracle check (`reports/oraclecheck_q2.md`): on 36 scored SWE-bench Lite tasks, all 9 tasks where a patch passed the existing tests but failed the task's tests were judged "underspecified", versus 6 of 27 other tasks; patches pass 47% on "underspecified" tasks and 85% on "determined" ones. A re-run of the judge agreed on 38 of 40 verdicts.
+Oracle check (`reports/oraclecheck_q2.md`): on 36 scored SWE-bench Lite tasks, all 9 tasks where a patch passed the existing tests but failed the task's tests were judged "underspecified", versus 6 of 27 other tasks; patches pass 47% on "underspecified" tasks and 85% on "determined" ones. A re-run of the judge agreed on 38 of 40 verdicts. **Validation against independent human labels (200 SWE-bench tasks annotated by OpenAI's reviewers): sensitivity 0.80, specificity 0.65, kappa 0.45; fails our pre-registered bar (specificity ≥ 0.70) — see `validation/RESULT.md`. Use it as a screen for human review, not as a verdict.**
 
 ## Limits
 - Public rankings give one result per task per submission; run-to-run variance is not included, so real uncertainty is larger. Submissions differ in agent, model and attempts.
@@ -66,7 +66,7 @@ Oracle check (`reports/oraclecheck_q2.md`): on 36 scored SWE-bench Lite tasks, a
 - No token logs exist for the public rankings, so the truncation and cost checks ran only on our own data.
 - Ceiling/floor on a public list with dozens of weak submissions overstates the floor; use it on comparable configurations.
 - Verdict thresholds (5% / 20% cut rows, 50% separable pairs, 20% informative tasks) are our choice, not a standard.
-- Oracle check: one judge model that sees the tests (an engineer would not), no labelled test set, 3 hand-read tasks agree with it; the overall flag rate (18 of 40) is probably too high. Treat as triage.
+- Oracle check: one judge model that sees the tests (an engineer would not). Validated on 200 human-labelled tasks: sensitivity 0.80, specificity 0.65 (fails the pre-registered bar of 0.70), so it over-flags. Treat as triage.
 - `make_data.py` rebuilds the datasets from the author's local runs; the files in `data/` are the result. `data/oraclecheck_q2_input.jsonl` is text from SWE-bench Lite (MIT).
 
 ## License

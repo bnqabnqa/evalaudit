@@ -1,0 +1,6 @@
+parse errors: 0; n=200
+confusion: flagged&human-pos 80, missed human-pos 20, flagged&human-neg 35, determined&human-neg 65
+sensitivity 0.80 (0.71, 0.87); specificity 0.65 (0.55, 0.74); accuracy 0.72; kappa 0.45
+sensitivity by human severity (max of the two labels): {2: '46/58', 3: '34/42'}
+FAIL (rule: sensitivity>=0.60 and specificity>=0.70)
+overall flag rate of the judge on this balanced sample: 0.57

@@ -9,3 +9,6 @@ Judge: openai/gpt-6.1-terra, issue + hidden test patch, one JSON verdict per tas
 - All 9 tasks where a patch passed the existing tests but failed the task's tests were judged "underspecified" (9/9). Of the other 27 scored tasks, 6 were (22%). In the "determined" tasks there are 0 such patches.
 - The judge's labels agree with my manual reading on the 3 tasks I read before running it (django-11905, sympy-11400, sympy-12171). I had not tuned the prompt on them; this is 3 labels, not a validation set.
 - Limits: the judge sees the test patch, which a real engineer would not; 18 of 40 flagged overall is probably too high a flag rate; one judge model; 36 tasks; no human-labelled test set. Treat as a triage signal, not a verdict.
+
+
+**Update (validation):** on 200 SWE-bench tasks with independent human labels the judge has sensitivity 0.80 and specificity 0.65 (kappa 0.45) and fails the pre-registered specificity bar of 0.70; the over-flagging noted above is real. Details: `validation/RESULT.md`.
