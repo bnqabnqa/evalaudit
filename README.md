@@ -42,14 +42,15 @@ The report is written to the job summary. Self-tested on GitHub (workflow `actio
 Tests: `pip install pytest && python -m pytest tests` (16 tests; one needs `inspect-ai`).
 
 ## Checks
-1. **Truncation**: a row with completion_tokens ≥ the token limit is "not measured", not "failed"; the report also shows pass rate among rows that were not cut.
+1. **Unmeasured rows**: a row cut by the token limit (completion_tokens ≥ limit, or Inspect `max_tokens`/`model_length`), a sample error, or an infrastructure failure is "not measured", not "failed"; the report also shows pass rate among measured rows.
 2. **Noise**: 95% interval, paired sign test between adjacent places, place interval and P(#1) by task bootstrap (2000 resamples, random tie-breaking).
 3. **Minimum detectable paired difference** (80% power) from the discordance of the top places.
 4. **Ceiling/floor**: share of tasks solved by all, by none, and informative ones.
 5. **Solved by nobody**: candidates for a broken task or test.
 6. **Negative discrimination**: tasks where stronger configurations do worse than weaker ones (needs ≥4 configs; noisy with few).
 7. **Cost per solved task.**
-8. Experimental, `oraclecheck.py`: an LLM judge asks whether the hidden test demands behaviour the task text does not determine. Screen for human review only (see Validation).
+8. **Coverage**: configurations that ran different task sets are compared on the common tasks only, and the report says how many tasks were dropped.
+9. Experimental, `oraclecheck.py`: an LLM judge asks whether the hidden test demands behaviour the task text does not determine. Screen for human review only (see Validation).
 
 ## Results (`reports/`)
 | Run | Verdict | Main finding |
@@ -59,6 +60,9 @@ Tests: `pip install pytest && python -m pytest tests` (16 tests; one needs `insp
 | SWE-bench Lite subset, 4 models, 16000-token cap | CAUTION | Qwen cut in 19% of rows; 0 of 3 adjacent places separable |
 | SWE-bench Lite, public, 83 submissions | CAUTION | 1 of 82 adjacent places separable; leader is #1 in 47% of resamples (place 1–4) |
 | SWE-bench Verified, public, 127 submissions | CAUTION | 4 of 126 adjacent places separable; the top three are #1 in 34%, 34%, 26% |
+| Epoch AI logs: OTIS Mock AIME, 10 models | CAUTION | 0 of 9 adjacent places separable; 36 of 40 tasks saturated; max 4.2% unmeasured |
+| Epoch AI logs: GPQA diamond, 10 models | CAUTION | 3 of 9 adjacent places separable; 0% unmeasured; 9 tasks flagged for review |
+| Epoch AI logs: SWE-bench Verified, 7 of 30 readable | CAUTION | 0% unmeasured; 46 tasks solved by none; top model separable |
 
 ## Test on other people's logs
 Pre-registered (`validation/EXTERNAL_PREREG.md`): do public logs contain material unmeasured rows? We read 64 Inspect `.eval` logs from the Epoch AI Benchmarking Hub (only 4% of its links are downloadable). Result: **mixed, leaning no**: no model had ≥5% rows cut by the token limit (max 4.2% on OTIS Mock AIME, 0% on GPQA diamond and the 7 readable SWE-bench Verified logs). So truncation is a real risk for low-limit setups (our own: 65–97%), not a shown problem of public evaluations. What the tool did find in those logs: places that cannot be separated (OTIS 0/9 adjacent pairs, GPQA 3/9), saturated banks (OTIS 36 of 40 tasks), runs on different task sets, and tasks flagged for review. Details and limits: `validation/EXTERNAL_RESULT.md`.
