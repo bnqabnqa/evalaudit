@@ -1,4 +1,5 @@
-# Oracle check (LLM): does the hidden test demand what the task text does not say? (09.12.2026)
+# Oracle check (LLM, EXPERIMENTAL): does the hidden test demand what the task text does not say? (09.12.2026)
+> This judge failed its pre-registered validation (specificity 0.65 < 0.70, see ../validation/RESULT.md). Numbers below describe one small sample and must not be read as a rate of broken tasks.
 Judge: openai/gpt-6.1-terra, issue + hidden test patch, one JSON verdict per task, temperature 0, 40 SWE-bench Lite tasks (36 scored), cost $0.08. Code: oraclecheck.py; data: data/oraclecheck_q2.jsonl.
 
 | | tasks | patches passing all tests |
