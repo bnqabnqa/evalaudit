@@ -1,11 +1,11 @@
 # Our arena: final test (8 models, 6000-token cap)
 
 **Verdict: DO_NOT_TRUST**  
-97% of rows in one config were cut by the token limit (unmeasured)
+97% of rows in one config are unmeasured (cut by the token limit or infrastructure failure)
 
 792 rows, 8 configs, 33 tasks (33 common).
 
-| # | config | score | 95% CI | rank interval | P(rank 1) | cut by token limit | pass among not cut | cost/solved |
+| # | config | score | 95% CI | rank interval | P(rank 1) | unmeasured (cut / infra failure) | pass among not cut | cost/solved |
 |---|---|---|---|---|---|---|---|---|
 | 1 | openai/gpt-6.2-sol | 98.0% | 84.7%–99.5% | 1–2 | 78% | 0% | 98.0% | $0.009 |
 | 2 | openai/gpt-6.1-terra | 96.0% | 84.7%–99.5% | 1–2 | 22% | 0% | 96.0% | $0.008 |
@@ -21,6 +21,6 @@ Minimum detectable paired difference (80% power): ~29.1 pp
 Tasks: 1 saturated, 1 floor, 31 informative (94%)
 
 Verdict rules:
-- DO_NOT_TRUST: any config has >=20% rows cut by the token limit (not measured), or fewer than 15 tasks, or fewer than 2 configs
-- CAUTION: any config has 5-20% cut rows, or <50% of adjacent ranks among the top 5 are statistically separable, or <20% of tasks are informative (solved by some configs, not all/none)
+- DO_NOT_TRUST: any config has >=20% unmeasured rows (cut by the token limit or infrastructure failure), or fewer than 15 tasks, or fewer than 2 configs
+- CAUTION: any config has 5-20% unmeasured rows, or <50% of adjacent ranks among the top 5 are statistically separable, or <20% of tasks are informative (solved by some configs, not all/none)
 - OK: none of the above

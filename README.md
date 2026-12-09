@@ -4,13 +4,40 @@ Reads the results of an evaluation run (one row = task × configuration × repea
 
 **Honest leaderboard:** `docs/index.html` (SWE-bench Verified and Lite re-scored with intervals). Live page, once Pages is on: https://bnqabnqa.github.io/evalaudit/
 
+## Install
+```
+pip install git+https://github.com/bnqabnqa/evalaudit      # Python >=3.9, no dependencies
+pip install "evalaudit[inspect] @ git+https://github.com/bnqabnqa/evalaudit"   # to read Inspect .eval files
+```
+Not on PyPI yet.
+
 ## Use
 ```
-python -m evalaudit run.jsonl --max-tokens 6000 \
-  --map task=instance_id config=model passed=resolved ct=completion_tokens
-python -m pytest tests          # 9 tests on synthetic runs with known defects
+evalaudit logs/run.json                                  # format auto-detected
+evalaudit a/results.json b/results.json                  # SWE-bench reports, one config per file
+evalaudit run.jsonl --max-tokens 6000 --map task=instance_id config=model passed=resolved ct=completion_tokens
+evalaudit logs/*.eval --fail-on DO_NOT_TRUST             # exit code 1 for CI
 ```
-Required fields: `task`, `config`, `passed`. Optional: `rep`, `completion_tokens`, `max_tokens`, `cost`. JSONL or CSV.
+Exit code 1 with `--fail-on` when the verdict is at least that bad. `--json` prints the full result.
+
+### Supported formats
+| Format | Reads | What it can and cannot check |
+|---|---|---|
+| `inspect` | Inspect AI `.json` logs, and `.eval` with `inspect-ai` installed (tested on real logs from inspect-ai 0.3.296) | task/sample id, epoch, first score (or `--scorer`), `C`/1/True = pass; `stop_reason` `max_tokens`/`model_length` and sample errors = unmeasured; `output_tokens` |
+| `swebench` | harness `results.json` (`resolved_ids`, `submitted_ids`, `infra_failure_ids`) and SWE-bench/experiments `results.json` (`resolved`) | infra failures = unmeasured; no tokens in either format; for the experiments format pass `--tasks ids.json` for the full task list |
+| `openai-evals` | event JSONL (`match` events: `sample_id`, `data.correct`) | no truncation info is recorded; run name from the `spec` line |
+| `lm-eval` | `samples_<task>_<date>.jsonl` (`doc_id`, metric columns) | `--metric` (default: first of acc, exact_match, pass@1, ...); no truncation info; config from the folder name or `--config` |
+| `generic` | JSONL/CSV with `task`, `config`, `passed` and optional `rep`, `completion_tokens`, `max_tokens`, `cost`, `unmeasured` | everything |
+Fixtures: `tests/fixtures/inspect` are real logs; the swebench/openai/lm-eval fixtures are built from the source schemas, not captured from real runs.
+
+### In CI (GitHub Actions)
+```yaml
+- uses: bnqabnqa/evalaudit@main
+  with: { paths: "logs/*.json", format: inspect, fail-on: DO_NOT_TRUST }
+```
+The report is written to the job summary. The action itself has not been run on GitHub yet; the unit tests have (workflow `tests`).
+
+Tests: `pip install pytest && python -m pytest tests` (16 tests; one needs `inspect-ai`).
 
 ## Checks
 1. **Truncation**: a row with completion_tokens ≥ the token limit is "not measured", not "failed"; the report also shows pass rate among rows that were not cut.

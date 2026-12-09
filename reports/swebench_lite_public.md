@@ -5,7 +5,7 @@ only 0% of adjacent ranks in the top 5 are separable
 
 24900 rows, 83 configs, 300 tasks (300 common).
 
-| # | config | score | 95% CI | rank interval | P(rank 1) | cut by token limit | pass among not cut | cost/solved |
+| # | config | score | 95% CI | rank interval | P(rank 1) | unmeasured (cut / infra failure) | pass among not cut | cost/solved |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 20250625_ExpeRepair-v1_claude-4-sonnet-20250514 | 60.3% | 54.7%–65.7% | 1–4 | 47% | n/a | 60.3% | n/a |
 | 2 | 20250425_Refact_Agent | 60.0% | 54.4%–65.4% | 1–4 | 39% | n/a | 60.0% | n/a |
@@ -97,6 +97,6 @@ Tasks: 20 saturated, 127 floor, 153 informative (51%)
 Solved by no config (35): review the task/test for errors before blaming the models
 
 Verdict rules:
-- DO_NOT_TRUST: any config has >=20% rows cut by the token limit (not measured), or fewer than 15 tasks, or fewer than 2 configs
-- CAUTION: any config has 5-20% cut rows, or <50% of adjacent ranks among the top 5 are statistically separable, or <20% of tasks are informative (solved by some configs, not all/none)
+- DO_NOT_TRUST: any config has >=20% unmeasured rows (cut by the token limit or infrastructure failure), or fewer than 15 tasks, or fewer than 2 configs
+- CAUTION: any config has 5-20% unmeasured rows, or <50% of adjacent ranks among the top 5 are statistically separable, or <20% of tasks are informative (solved by some configs, not all/none)
 - OK: none of the above

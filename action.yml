@@ -1,0 +1,27 @@
+name: "evalaudit"
+description: "Fail the build when an agent evaluation cannot be trusted (truncation, noise, ceiling, infra failures)."
+inputs:
+  paths:
+    description: "Log files (space separated)"
+    required: true
+  format:
+    description: "auto | generic | inspect | swebench | openai-evals | lm-eval"
+    default: "auto"
+  max-tokens:
+    description: "Token limit used in the run (generic logs without max_tokens)"
+    required: false
+  fail-on:
+    description: "CAUTION or DO_NOT_TRUST"
+    default: "DO_NOT_TRUST"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with: { python-version: "3.11" }
+    - shell: bash
+      run: |
+        python -m pip install "${{ github.action_path }}"
+        ARGS=(--format "${{ inputs.format }}" --fail-on "${{ inputs.fail-on }}")
+        if [ -n "${{ inputs.max-tokens }}" ]; then ARGS+=(--max-tokens "${{ inputs.max-tokens }}"); fi
+        python -m evalaudit ${{ inputs.paths }} "${ARGS[@]}" | tee "$GITHUB_STEP_SUMMARY"
+        exit ${PIPESTATUS[0]}

@@ -5,7 +5,7 @@ only 0% of adjacent ranks in the top 5 are separable
 
 63500 rows, 127 configs, 500 tasks (500 common).
 
-| # | config | score | 95% CI | rank interval | P(rank 1) | cut by token limit | pass among not cut | cost/solved |
+| # | config | score | 95% CI | rank interval | P(rank 1) | unmeasured (cut / infra failure) | pass among not cut | cost/solved |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 20251205_sonar-foundation-agent_claude-opus-4-5 | 79.2% | 75.4%–82.5% | 1–5 | 34% | n/a | 79.2% | n/a |
 | 2 | 20251215_livesweagent_claude-opus-4-5 | 79.2% | 75.4%–82.5% | 1–6 | 34% | n/a | 79.2% | n/a |
@@ -138,9 +138,10 @@ only 0% of adjacent ranks in the top 5 are separable
 Adjacent ranks separable (p<0.05, paired sign test): 4/126
 Minimum detectable paired difference (80% power): ~4.2 pp
 Tasks: 91 saturated, 105 floor, 304 informative (61%)
+Tasks where stronger configs do worse than weaker ones (2, r<-0.1): possible oracle/task defect, review first: astropy__astropy-7606, sympy__sympy-18763
 Solved by no config (29): review the task/test for errors before blaming the models
 
 Verdict rules:
-- DO_NOT_TRUST: any config has >=20% rows cut by the token limit (not measured), or fewer than 15 tasks, or fewer than 2 configs
-- CAUTION: any config has 5-20% cut rows, or <50% of adjacent ranks among the top 5 are statistically separable, or <20% of tasks are informative (solved by some configs, not all/none)
+- DO_NOT_TRUST: any config has >=20% unmeasured rows (cut by the token limit or infrastructure failure), or fewer than 15 tasks, or fewer than 2 configs
+- CAUTION: any config has 5-20% unmeasured rows, or <50% of adjacent ranks among the top 5 are statistically separable, or <20% of tasks are informative (solved by some configs, not all/none)
 - OK: none of the above

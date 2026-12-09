@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evalaudit"
+version = "0.2.0"
+description = "Can you trust an agent evaluation? Checks truncation, noise, ceiling and test validity in eval logs."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3"]
+
+[project.optional-dependencies]
+inspect = ["inspect-ai"]
+test = ["pytest"]
+
+[project.scripts]
+evalaudit = "evalaudit.__main__:main"
+
+[tool.setuptools]
+packages = ["evalaudit"]

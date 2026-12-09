@@ -4,8 +4,8 @@ Rules for verdicts are fixed here (see VERDICT_RULES) and printed in every repor
 import math, random, json, csv, collections
 
 VERDICT_RULES = {
-    "DO_NOT_TRUST": "any config has >=20% rows cut by the token limit (not measured), or fewer than 15 tasks, or fewer than 2 configs",
-    "CAUTION": "any config has 5-20% cut rows, or <50% of adjacent ranks among the top 5 are statistically separable, or <20% of tasks are informative (solved by some configs, not all/none)",
+    "DO_NOT_TRUST": "any config has >=20% unmeasured rows (cut by the token limit or infrastructure failure), or fewer than 15 tasks, or fewer than 2 configs",
+    "CAUTION": "any config has 5-20% unmeasured rows, or <50% of adjacent ranks among the top 5 are statistically separable, or <20% of tasks are informative (solved by some configs, not all/none)",
     "OK": "none of the above",
 }
 
@@ -23,7 +23,7 @@ def sign_test_p(b, c):
 
 def load(path, cols=None):
     cols = {"task": "task", "config": "config", "passed": "passed", "rep": "rep", "ct": "completion_tokens",
-            "max_tokens": "max_tokens", "cost": "cost", **(cols or {})}
+            "max_tokens": "max_tokens", "cost": "cost", "unmeasured": "unmeasured", **(cols or {})}
     rows = []
     op = open(path)
     it = (json.loads(l) for l in op if l.strip()) if str(path).endswith((".jsonl", ".json")) else csv.DictReader(op)
@@ -32,8 +32,14 @@ def load(path, cols=None):
         passed = g("passed")
         if isinstance(passed, str): passed = passed.strip().lower() in ("1", "true", "yes", "pass", "passed")
         rows.append({"task": str(g("task")), "config": str(g("config")), "passed": bool(passed), "rep": g("rep") or 0,
-                     "ct": _num(g("ct")), "max_tokens": _num(g("max_tokens")), "cost": _num(g("cost"))})
+                     "ct": _num(g("ct")), "max_tokens": _num(g("max_tokens")), "cost": _num(g("cost")),
+                     "unmeasured": _bool(g("unmeasured"))})
     return rows
+
+def _bool(x):
+    if x is None or x == "": return None
+    if isinstance(x, str): return x.strip().lower() in ("1", "true", "yes")
+    return bool(x)
 
 def _num(x):
     try: return float(x)
@@ -48,8 +54,12 @@ def audit(rows, max_tokens=None, boot=2000, seed=0):
     trunc = {}
     for c in cfgs:
         rs = [r for r in rows if r["config"] == c]
-        cut = [r for r in rs if r["ct"] is not None and (r["max_tokens"] or max_tokens) and r["ct"] >= (r["max_tokens"] or max_tokens)]
-        known = sum(1 for r in rs if r["ct"] is not None and (r["max_tokens"] or max_tokens))
+        def is_cut(r):
+            if r.get("unmeasured") is not None and r["unmeasured"]: return True
+            lim = r["max_tokens"] or max_tokens
+            return r["ct"] is not None and lim is not None and r["ct"] >= lim
+        cut = [r for r in rs if is_cut(r)]
+        known = sum(1 for r in rs if r.get("unmeasured") is not None or (r["ct"] is not None and (r["max_tokens"] or max_tokens)))
         trunc[c] = {"rows": len(rs), "cut": len(cut), "cut_rate": (len(cut) / len(rs)) if rs and known else None}
         ans = [r for r in rs if r not in cut]
         raw = sum(r["passed"] for r in rs) / len(rs) if rs else 0
@@ -129,11 +139,11 @@ def audit(rows, max_tokens=None, boot=2000, seed=0):
     # verdict
     reasons = []; v = "OK"
     worst_cut = max((t["cut_rate"] or 0 for t in trunc.values()), default=0)
-    if worst_cut >= .20: v = "DO_NOT_TRUST"; reasons.append(f"{worst_cut:.0%} of rows in one config were cut by the token limit (unmeasured)")
+    if worst_cut >= .20: v = "DO_NOT_TRUST"; reasons.append(f"{worst_cut:.0%} of rows in one config are unmeasured (cut by the token limit or infrastructure failure)")
     if out["n_tasks"] < 15: v = "DO_NOT_TRUST"; reasons.append(f"only {out['n_tasks']} tasks")
     if out["n_configs"] < 2: v = "DO_NOT_TRUST"; reasons.append("fewer than 2 configs")
     if v != "DO_NOT_TRUST":
-        if worst_cut >= .05: v = "CAUTION"; reasons.append(f"{worst_cut:.0%} of rows cut by the token limit in one config")
+        if worst_cut >= .05: v = "CAUTION"; reasons.append(f"{worst_cut:.0%} of rows in one config are unmeasured (cut by the token limit or infrastructure failure)")
         s = out["top5_adjacent_separable_share"]
         if s is not None and s < .5: v = "CAUTION"; reasons.append(f"only {s:.0%} of adjacent ranks in the top 5 are separable")
         if out.get("ceiling") and out["ceiling"]["informative_share"] < .2: v = "CAUTION"; reasons.append(f"only {out['ceiling']['informative_share']:.0%} of tasks are informative")
@@ -143,12 +153,16 @@ def audit(rows, max_tokens=None, boot=2000, seed=0):
 def report_md(a, title="Eval audit"):
     L = [f"# {title}", "", f"**Verdict: {a['verdict']}**  \n" + "; ".join(a["reasons"]), "",
          f"{a['n_rows']} rows, {a['n_configs']} configs, {a['n_tasks']} tasks ({a['n_common_tasks']} common).", "",
-         "| # | config | score | 95% CI | rank interval | P(rank 1) | cut by token limit | pass among not cut | cost/solved |", "|---|---|---|---|---|---|---|---|---|"]
+         "| # | config | score | 95% CI | rank interval | P(rank 1) | unmeasured (cut / infra failure) | pass among not cut | cost/solved |", "|---|---|---|---|---|---|---|---|---|"]
     for i, c in enumerate(a["order"]):
         d = a["configs"][c]; ci = d.get("ci95"); ri = d.get("rank_interval")
-        L.append(f"| {i+1} | {c} | {d['score']:.1%} | {ci[0]:.1%}–{ci[1]:.1%} | {ri[0]}–{ri[1]} | {d.get('p_rank1',0):.0%} | {('%.0f%%' % (100*d['cut_rate'])) if d['cut_rate'] is not None else 'n/a'} | "
-                 f"{('%.1f%%' % (100*d['pass_among_not_cut'])) if d.get('pass_among_not_cut') is not None else 'n/a'} | {('$%.3f' % d['cost_per_solved']) if d.get('cost_per_solved') else 'n/a'} |"
-                 if ci and ri else f"| {i+1} | {c} | {d.get('score') or 0:.1%} | n/a | n/a | n/a | n/a | n/a | n/a |")
+        sc = f"{d['score']:.1%}" if d.get("score") is not None else "n/a"
+        cis = f"{ci[0]:.1%}–{ci[1]:.1%}" if ci else "n/a"; ris = f"{ri[0]}–{ri[1]}" if ri else "n/a"
+        p1 = f"{d['p_rank1']:.0%}" if d.get("p_rank1") is not None else "n/a"
+        cut = f"{100*d['cut_rate']:.0f}%" if d["cut_rate"] is not None else "n/a"
+        am = f"{100*d['pass_among_not_cut']:.1f}%" if d.get("pass_among_not_cut") is not None else "n/a"
+        cs = f"${d['cost_per_solved']:.3f}" if d.get("cost_per_solved") else "n/a"
+        L.append(f"| {i+1} | {c} | {sc} | {cis} | {ris} | {p1} | {cut} | {am} | {cs} |")
     L += ["", f"Adjacent ranks separable (p<0.05, paired sign test): {sum(x['separable'] for x in a['adjacent'])}/{len(a['adjacent'])}"]
     if a.get("mde_pp") is not None: L.append(f"Minimum detectable paired difference (80% power): ~{a['mde_pp']:.1f} pp")
     if a.get("ceiling"): L.append(f"Tasks: {a['ceiling']['saturated']} saturated, {a['ceiling']['floor']} floor, {a['ceiling']['informative']} informative ({a['ceiling']['informative_share']:.0%})")
