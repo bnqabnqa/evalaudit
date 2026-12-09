@@ -35,7 +35,7 @@ Fixtures: `tests/fixtures/inspect` are real logs; the swebench/openai/lm-eval fi
 - uses: bnqabnqa/evalaudit@main
   with: { paths: "logs/*.json", format: inspect, fail-on: DO_NOT_TRUST }
 ```
-The report is written to the job summary. The action itself has not been run on GitHub yet; the unit tests have (workflow `tests`).
+The report is written to the job summary. Self-tested on GitHub (workflow `action-selftest`): passes when the verdict is below `fail-on` and fails when it is not. Unit tests run on Python 3.10 and 3.12 (and were run locally on 3.9).
 
 Tests: `pip install pytest && python -m pytest tests` (16 tests; one needs `inspect-ai`).
 
